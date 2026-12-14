@@ -124,12 +124,32 @@ std::size_t cPlotConfigScan::size() const
 	return mPlots.size();
 }
 
-bool cPlotConfigScan::contains(int32_t id) const
+bool cPlotConfigScan::contains(int32_t plot_id) const
 {
 	for (const auto& plot : mPlots)
 	{
-		if (plot.getPlotNumber() == id)
+		if (plot.getPlotNumber() == plot_id)
 			return true;
+	}
+
+	return false;
+}
+
+bool cPlotConfigScan::contains(int32_t plot_id, int32_t sub_plot_id) const
+{
+	if ((sub_plot_id < 0) || (sub_plot_id >= INVALID_SUB_PLOT_NUMBER))
+		return contains(plot_id);
+
+	for (const auto& plot : mPlots)
+	{
+		if (plot.getPlotNumber() == plot_id)
+		{
+			if (!plot.hasSubPlotNumber())
+				return false;
+
+			if (plot.getSubPlotNumber() == sub_plot_id)
+				return true;
+		}
 	}
 
 	return false;
@@ -146,27 +166,65 @@ bool cPlotConfigScan::contains(const std::string& name) const
 	return false;
 }
 
-cPlotConfigScan::const_iterator cPlotConfigScan::find(int32_t id) const
+cPlotConfigScan::const_iterator cPlotConfigScan::find(int32_t plot_id) const
 {
 	auto it = mPlots.begin();
 
 	for (; it != mPlots.end(); ++it)
 	{
-		if (it->getPlotNumber() == id)
+		if (it->getPlotNumber() == plot_id)
 			break;
 	}
 
 	return it;
 }
 
-cPlotConfigScan::iterator cPlotConfigScan::find(int32_t id)
+cPlotConfigScan::iterator cPlotConfigScan::find(int32_t plot_id)
 {
 	auto it = mPlots.begin();
 
 	for (; it != mPlots.end(); ++it)
 	{
-		if (it->getPlotNumber() == id)
+		if (it->getPlotNumber() == plot_id)
 			break;
+	}
+
+	return it;
+}
+
+cPlotConfigScan::const_iterator cPlotConfigScan::find(int32_t plot_id, int32_t sub_plot_id) const
+{
+	if ((sub_plot_id < 0) || (sub_plot_id >= INVALID_SUB_PLOT_NUMBER))
+		return find(plot_id);
+
+	auto it = mPlots.begin();
+
+	for (; it != mPlots.end(); ++it)
+	{
+		if (it->getPlotNumber() == plot_id)
+		{
+			if (it->hasSubPlotNumber() && (it->getSubPlotNumber() == sub_plot_id))
+				break;
+		}
+	}
+
+	return it;
+}
+
+cPlotConfigScan::iterator cPlotConfigScan::find(int32_t plot_id, int32_t sub_plot_id)
+{
+	if ((sub_plot_id < 0) || (sub_plot_id >= INVALID_SUB_PLOT_NUMBER))
+		return find(plot_id);
+
+	auto it = mPlots.begin();
+
+	for (; it != mPlots.end(); ++it)
+	{
+		if (it->getPlotNumber() == plot_id)
+		{
+			if (it->hasSubPlotNumber() && (it->getSubPlotNumber() == sub_plot_id))
+				break;
+		}
 	}
 
 	return it;
@@ -429,20 +487,22 @@ bool cPlotConfigPlotInfo::empty() const
 	return mCorrections.empty();
 }
 
+uint32_t cPlotConfigPlotInfo::getFullyQualifiedPlotID() const
+{
+	return mPlotNumber;
+}
+
 uint32_t cPlotConfigPlotInfo::getPlotNumber() const
 {
-/*
 	if (hasSubPlotNumber())
 	{
 		uint32_t plotNumber = mPlotNumber & PLOT_MASK;
 		return (plotNumber >> 8);
 	}
-*/
 		
 	return mPlotNumber;
 }
 
-/*
 bool cPlotConfigPlotInfo::hasSubPlotNumber() const
 {
 	return (mPlotNumber & HAS_SUB_PLOT_MASK) == SUB_PLOT_FLAG;
@@ -457,7 +517,6 @@ uint8_t	cPlotConfigPlotInfo::getSubPlotNumber() const
 
 	return INVALID_SUB_PLOT_NUMBER;
 }
-*/
 
 const std::string& cPlotConfigPlotInfo::getPlotName() const
 {
@@ -823,22 +882,26 @@ std::vector<cPlotConfigInclusion>* const  cPlotConfigPlotInfo::getInclusions(con
 
 void cPlotConfigPlotInfo::setPlotNumber(uint32_t num)
 {
+	if ((num & HAS_SUB_PLOT_MASK) == SUB_PLOT_FLAG)
+	{
+		mDirty |= (mPlotNumber != num);
+		mPlotNumber = num;
+		return;
+	}
+
 	uint32_t plotNumber = num;
 
-/*
 	if (hasSubPlotNumber())
 	{
 		num = num << 8;
 		plotNumber = mPlotNumber & ~PLOT_MASK;
 		plotNumber = plotNumber | num;
 	}
-*/
 
 	mDirty |= (mPlotNumber != plotNumber);
 	mPlotNumber = plotNumber;
 }
 
-/*
 void cPlotConfigPlotInfo::setSubPlotNumber(uint8_t num)
 {
 	if (num == INVALID_SUB_PLOT_NUMBER)
@@ -868,7 +931,6 @@ void cPlotConfigPlotInfo::setSubPlotNumber(uint8_t num)
 	mDirty |= (mPlotNumber != plotNumber);
 	mPlotNumber = plotNumber;
 }
-*/
 
 void cPlotConfigPlotInfo::setPlotName(const std::string& name)
 {
@@ -1093,13 +1155,11 @@ void cPlotConfigPlotInfo::load(const nlohmann::json& jdoc)
 	else
 	{ }
 
-/*
 	if (jdoc.contains("sub plot number"))
 	{
 		uint8_t subPlotNumber = jdoc["sub plot number"];
 		setSubPlotNumber(subPlotNumber);
 	}
-*/
 
 	if (jdoc.contains("name"))
 		mPlotName = jdoc["name"];
@@ -1177,10 +1237,8 @@ nlohmann::json cPlotConfigPlotInfo::save()
 
 	infoDoc["number"] = getPlotNumber();
 
-/*
 	if (hasSubPlotNumber())
 		infoDoc["sub plot number"] = getSubPlotNumber();
-*/
 
 	if (!mPlotName.empty())
 		infoDoc["name"] = mPlotName;

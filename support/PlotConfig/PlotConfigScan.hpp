@@ -55,11 +55,15 @@ public:
 	bool empty() const;
 	std::size_t size() const;
 
-	bool contains(int32_t id) const;
+	bool contains(int32_t plot_id) const;
+	bool contains(int32_t plot_id, int32_t sub_plot_id) const;
 	bool contains(const std::string& name) const;
 
-	const_iterator find(int32_t id) const;
-	iterator find(int32_t id);
+	const_iterator find(int32_t plot_id) const;
+	iterator find(int32_t plot_id);
+
+	const_iterator find(int32_t plot_id, int32_t sub_plot_id) const;
+	iterator find(int32_t plot_id, int32_t sub_plot_id);
 
 	const_iterator find(const std::string& name) const;
 	iterator find(const std::string& name);
@@ -134,11 +138,19 @@ public:
 
 	bool empty() const;
 
+	/**
+	 * The fully qualified plot id encodes the plot number with the sub plot number
+	 * 
+	 * The most significant bit signals if the lower eight bits contains
+	 *		the sub plot number: MSB set to 1 - yes, 0 - no
+	 */
+	uint32_t	getFullyQualifiedPlotID() const;
+
 	uint32_t	getPlotNumber() const;
-/*
+
 	bool		hasSubPlotNumber() const;
 	uint8_t		getSubPlotNumber() const;
-*/
+
 	const std::string& getPlotName() const;
 	const std::string& getEvent() const;
 	const std::string& getDescription() const;
@@ -212,7 +224,7 @@ public:
 	std::vector<cPlotConfigInclusion>* const getInclusions(const int month, const int day);
 
 	void setPlotNumber(uint32_t num);
-//	void setSubPlotNumber(uint8_t num);
+	void setSubPlotNumber(uint8_t num);
 	void setPlotName(const std::string& name);
 	void setEvent(const std::string& event);
 	void setDescription(const std::string& desc);

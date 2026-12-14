@@ -19,6 +19,8 @@ cRappPlot::~cRappPlot()
 int cRappPlot::id() const { return mID; }
 int cRappPlot::subPlotId() const { return mSubID; }
 
+bool cRappPlot::hasSubPlotId() const { return mSubID >= 0; }
+
 const std::string& cRappPlot::name() const { return mName; }
 const std::string& cRappPlot::event() const { return mEvent; }
 const std::string& cRappPlot::description() const { return mDescription; }

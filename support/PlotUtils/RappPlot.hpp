@@ -35,6 +35,8 @@ public:
 	int id() const;
 	int subPlotId() const;
 
+	bool hasSubPlotId() const;
+
 	const std::string& name() const;
 
 	const std::string& event() const;
@@ -96,7 +98,7 @@ public:
 
 private:
 	int mID;
-	int mSubID = 0;
+	int mSubID = -1;
 
 	std::string mName;
 	std::string mDescription;

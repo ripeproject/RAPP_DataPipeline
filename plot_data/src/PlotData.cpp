@@ -13,6 +13,34 @@
 #include <filesystem>
 #include <valarray>
 
+namespace
+{
+	const uint32_t HAS_SUB_PLOT_MASK = 0x8000'0000;
+	const uint32_t SUB_PLOT_FLAG = 0x8000'0000;
+
+	const uint32_t PLOT_MASK = 0x7FFF'FF00;
+
+	const uint32_t SUB_PLOT_MASK = 0x0000'00FF;
+
+	std::string to_plot_number(uint32_t id)
+	{
+		bool hasSubPlotNumber = (id & HAS_SUB_PLOT_MASK) == SUB_PLOT_FLAG;
+
+		if (hasSubPlotNumber)
+		{
+			uint32_t plotNumber = (id & PLOT_MASK) >> 8;
+
+			std::string result = std::to_string(plotNumber);
+			result += ".";
+			result += std::to_string(id & SUB_PLOT_MASK);
+
+			return result;
+		}
+
+		return std::to_string(id);
+	}
+}
+
 
 cPlotData::~cPlotData()
 {
@@ -653,7 +681,10 @@ void cPlotData::write_metadata_file(const std::string& directory, const std::str
 
 	for (const auto& plot : mpPlots)
 	{
-		out << "Plot Number: " << plot->id() << "\n";
+		if (plot->hasSubPlotNumber())
+			out << "Plot Number: " << plot->getPlotNumber() << "." << static_cast<int>(plot->getSubPlotNumber()) << "\n";
+		else
+			out << "Plot Number: " << plot->getPlotNumber() << "\n";
 
 		if (!plot->name().empty())
 		{
@@ -721,7 +752,10 @@ void cPlotData::write_metadata_file(const std::string& directory, const std::str
 
 			if (group.size() == 1)
 			{
-				out << "Plot Number: " << plot->id() << "\n";
+				if (plot->hasSubPlotNumber())
+					out << "Plot Number: " << plot->getPlotNumber() << "." << static_cast<int>(plot->getSubPlotNumber()) << "\n";
+				else
+					out << "Plot Number: " << plot->getPlotNumber() << "\n";
 			}
 			else
 			{
@@ -731,9 +765,20 @@ void cPlotData::write_metadata_file(const std::string& directory, const std::str
 				--last;
 				for (auto plot = group.begin(); plot != last; ++plot)
 				{
+					if ((*plot)->hasSubPlotNumber())
+						out << (*plot)->getPlotNumber() << "." << static_cast<int>((*plot)->getSubPlotNumber()) << ", ";
+					else
+						out << (*plot)->getPlotNumber() << ", ";
+
 					out << (*plot)->id() << ", ";
 				}
-				out << group.back()->id() << "\n";
+
+				const auto* plot = group.back();
+
+				if (plot->hasSubPlotNumber())
+					out << plot->getPlotNumber() << "." << static_cast<int>(plot->getSubPlotNumber()) << "\n";
+				else
+					out << plot->getPlotNumber() << "\n";
 			}
 
 			if (mUseSpecies && !plot->species().empty())
@@ -1004,7 +1049,7 @@ void cPlotData::write_plot_num_points_file_by_row(std::ofstream& out)
 
 	for (const auto& plot : mPlotNumPoints)
 	{
-		out << "Plot_" << plot.first << ", ";
+		out << "Plot_" << to_plot_number(plot.first) << ", ";
 
 		const auto& numPoints = plot.second;
 
@@ -1046,9 +1091,9 @@ void cPlotData::write_plot_num_points_file_by_column(std::ofstream& out)
 	auto plot_last = --(mPlotNumPoints.end());
 	for (auto it = mPlotNumPoints.begin(); it != plot_last; ++it)
 	{
-		out << "Plot_" << it->first << ", ";
+		out << "Plot_" << to_plot_number(it->first) << ", ";
 	}
-	out << "Plot_" << plot_last->first << "\n";
+	out << "Plot_" << to_plot_number(plot_last->first) << "\n";
 
 	for (auto date_it = mDates.begin(); date_it != mDates.end(); ++date_it)
 	{
@@ -1231,7 +1276,7 @@ void cPlotData::write_plot_height_file_by_row(std::ofstream& out)
 
 	for (const auto& plot : mPlotHeights)
 	{
-		out << "Plot_" << plot.first << ", ";
+		out << "Plot_" << to_plot_number(plot.first) << ", ";
 
 		const auto& heights = plot.second;
 
@@ -1273,9 +1318,9 @@ void cPlotData::write_plot_height_file_by_column(std::ofstream& out)
 	auto plot_last = --(mPlotHeights.end());
 	for (auto it = mPlotHeights.begin(); it != plot_last; ++it)
 	{
-		out << "Plot_" << it->first << ", ";
+		out << "Plot_" << to_plot_number(it->first) << ", ";
 	}
-	out << "Plot_" << plot_last->first << "\n";
+	out << "Plot_" << to_plot_number(plot_last->first) << "\n";
 
 	for (auto date_it = mDates.begin(); date_it != mDates.end(); ++date_it)
 	{
@@ -1487,7 +1532,7 @@ void cPlotData::write_plot_num_volume_points_file_by_row(std::ofstream& out)
 
 	for (const auto& plot : mPlotNumVolumePoints)
 	{
-		out << "Plot_" << plot.first << ", ";
+		out << "Plot_" << to_plot_number(plot.first) << ", ";
 
 		const auto& numPoints = plot.second;
 
@@ -1529,9 +1574,9 @@ void cPlotData::write_plot_num_volume_points_file_by_column(std::ofstream& out)
 	auto plot_last = --(mPlotNumVolumePoints.end());
 	for (auto it = mPlotNumVolumePoints.begin(); it != plot_last; ++it)
 	{
-		out << "Plot_" << it->first << ", ";
+		out << "Plot_" << to_plot_number(it->first) << ", ";
 	}
-	out << "Plot_" << plot_last->first << "\n";
+	out << "Plot_" << to_plot_number(plot_last->first) << "\n";
 
 	for (auto date_it = mDates.begin(); date_it != mDates.end(); ++date_it)
 	{
@@ -1745,7 +1790,7 @@ void cPlotData::write_plot_biomass_file_by_row(std::ofstream& out)
 
 	for (const auto& plot : mPlotBioMasses)
 	{
-		out << "Plot_" << plot.first << ", ";
+		out << "Plot_" << to_plot_number(plot.first) << ", ";
 
 		const auto& biomasses = plot.second;
 
@@ -1787,9 +1832,9 @@ void cPlotData::write_plot_biomass_file_by_column(std::ofstream& out)
 	auto plot_last = --(mPlotBioMasses.end());
 	for (auto it = mPlotBioMasses.begin(); it != plot_last; ++it)
 	{
-		out << "Plot_" << it->first << ", ";
+		out << "Plot_" << to_plot_number(it->first) << ", ";
 	}
-	out << "Plot_" << plot_last->first << "\n";
+	out << "Plot_" << to_plot_number(plot_last->first) << "\n";
 
 	for (auto date_it = mDates.begin(); date_it != mDates.end(); ++date_it)
 	{
@@ -2003,7 +2048,7 @@ void cPlotData::write_plot_lai_file_by_row(std::ofstream& out)
 
 	for (const auto& plot : mPlotLAIs)
 	{
-		out << "Plot_" << plot.first << ", ";
+		out << "Plot_" << to_plot_number(plot.first) << ", ";
 
 		const auto& lais = plot.second;
 
@@ -2045,9 +2090,9 @@ void cPlotData::write_plot_lai_file_by_column(std::ofstream& out)
 	auto plot_last = --(mPlotLAIs.end());
 	for (auto it = mPlotLAIs.begin(); it != plot_last; ++it)
 	{
-		out << "Plot_" << it->first << ", ";
+		out << "Plot_" << to_plot_number(it->first) << ", ";
 	}
-	out << "Plot_" << plot_last->first << "\n";
+	out << "Plot_" << to_plot_number(plot_last->first) << "\n";
 
 	for (auto date_it = mDates.begin(); date_it != mDates.end(); ++date_it)
 	{

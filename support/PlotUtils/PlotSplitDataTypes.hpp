@@ -15,6 +15,8 @@ namespace rfm
 	struct sPlotBoundingBox_t
 	{
 		int32_t	plotNumber = -1;
+		int32_t	subPlotNumber = -1;
+
 		rappPoint2D_t northEastCorner;
 		rappPoint2D_t northWestCorner;
 		rappPoint2D_t southEastCorner;
@@ -40,6 +42,7 @@ namespace rfm
 	struct sPlotBoundingCircle_t
 	{
 		int32_t	plotNumber = -1;
+		int32_t	subPlotNumber = -1;
 
 		std::int32_t radius_mm = 0;
 		rappPoint2D_t center;
@@ -48,6 +51,7 @@ namespace rfm
 	struct sPlotBoundingEllipse_t
 	{
 		int32_t	plotNumber = -1;
+		int32_t	subPlotNumber = -1;
 
 		std::int32_t semi_major_mm = 0;
 		std::int32_t semi_minor_mm = 0;
